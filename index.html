@@ -1,1 +1,1871 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReadSurvive — Режим выживания для чтения</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Lora -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Lora', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#0B0816',
+                            900: '#120D24',
+                            800: '#1A1333',
+                            700: '#231A44',
+                            600: '#2E2259',
+                        },
+                        lavender: {
+                            100: '#F5F3FF',
+                            200: '#E9D5FF',
+                            300: '#C4B5FD',
+                            400: '#9D8EC7',
+                        }
+                    },
+                    animation: {
+                        'shake': 'shake 0.45s cubic-bezier(.36,.07,.19,.97) both',
+                        'slide-up': 'slideUp 0.35s ease-out forwards',
+                        'glow-pulse': 'glowPulse 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(6px, 0, 0)' }
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(14px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        glowPulse: {
+                            '0%, 100%': { boxShadow: '0 0 20px rgba(168, 85, 247, 0.25)' },
+                            '50%': { boxShadow: '0 0 32px rgba(217, 70, 239, 0.45)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0B0816;
+            color: #F5F3FF;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Subtle ambient purple radial glow */
+        .bg-ambient {
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(217, 70, 239, 0.12), transparent 45%);
+        }
+        /* Glassmorphic dark amethyst card */
+        .glass-card {
+            background: rgba(26, 19, 51, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(167, 139, 250, 0.2);
+        }
+        .glass-card-elevated {
+            background: rgba(35, 26, 68, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(167, 139, 250, 0.28);
+        }
+        /* Accent Gradient Button */
+        .btn-orchid {
+            background: linear-gradient(135deg, #7C3AED 0%, #A855F7 50%, #D946EF 100%);
+            box-shadow: 0 8px 24px -6px rgba(168, 85, 247, 0.5);
+            transition: all 0.2s ease;
+        }
+        .btn-orchid:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 10px 28px -4px rgba(217, 70, 239, 0.6);
+            transform: translateY(-1px);
+        }
+        .btn-orchid:active {
+            transform: scale(0.98);
+        }
+        /* Victory Gradient Border Card */
+        .victory-gradient-card {
+            position: relative;
+            background: #1A1333;
+            border-radius: 1.5rem;
+        }
+        .victory-gradient-card::before {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border-radius: 1.6rem;
+            background: linear-gradient(135deg, #7C3AED, #D946EF, #FBBF24, #34D399);
+            z-index: -1;
+            opacity: 0.85;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0816;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2E2259;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7C3AED;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-ambient selection:bg-fuchsia-500/30 selection:text-lavender-100">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 0: AUTHENTICATION & 7-DAY PRO TRIAL GATEKEEPER                 -->
+    <!-- ===================================================================== -->
+    <div id="auth-gatekeeper" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch animate-slide-up">
+
+            <!-- Left Column: Brand Value & Preview -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                <div class="space-y-5">
+                    <!-- Logo -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl btn-orchid flex items-center justify-center">
+                            <i data-lucide="shield-alert" class="w-6 h-6 text-white stroke-[2.2]"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-extrabold text-xl tracking-tight text-lavender-100 leading-none">ReadSurvive</h1>
+                            <span class="text-[11px] font-semibold text-fuchsia-400 tracking-wider uppercase">Режим выживания</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 pt-2">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/25 text-lavender-300 text-xs font-semibold">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Активное чтение на английском
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-lavender-100 leading-tight">
+                            Преврати сложные статьи в <span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-400 to-amber-300">квест выживания</span>
+                        </h2>
+                        <p class="text-sm text-lavender-400 leading-relaxed">
+                            Текст открывается по абзацам. Чтобы пройти дальше и не потерять жизни, ответь за 15 секунд на микро-вопрос по смыслу или угадай сложное слово из контекста.
+                        </p>
+                    </div>
+
+                    <!-- Feature Pills -->
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-start gap-3 p-3 rounded-2xl bg-night-900/70 border border-purple-400/15">
+                            <div class="w-8 h-8 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="heart" class="w-4 h-4 text-rose-400 fill-rose-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-lavender-100">3 режима сложности</p>
+                                <p class="text-[11px] text-lavender-400">Выживание (3 жизни), Хардкор (2x XP) и спокойная Тренировка.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-3 rounded-2xl bg-night-900/70 border border-purple-400/15">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="book-marked" class="w-4 h-4 text-emerald-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-lavender-100">Словарь и экспорт в Anki / Quizlet</p>
+                                <p class="text-[11px] text-lavender-400">Все сложные слова сохраняются автоматически с контекстом.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-purple-400/15 flex items-center justify-between text-[11px] text-lavender-400">
+                    <span>✨ ИИ-генерация вопросов (Gemini)</span>
+                    <span class="text-amber-400 font-semibold">7 дней Pro бесплатно</span>
+                </div>
+            </div>
+
+            <!-- Right Column: Auth Form + Trial Selection -->
+            <div class="lg:col-span-7 glass-card-elevated rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                <!-- Auth Mode Tabs -->
+                <div class="flex items-center justify-between gap-4">
+                    <div class="inline-flex p-1 rounded-xl bg-night-950/90 border border-purple-400/20">
+                        <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow transition-all">
+                            Регистрация
+                        </button>
+                        <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-lavender-400 hover:text-lavender-100 transition-all">
+                            Войти
+                        </button>
+                    </div>
+                    <span class="text-xs text-lavender-400 hidden sm:inline">Шаг 1 из 1 • Мгновенный старт</span>
+                </div>
+
+                <!-- Form -->
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                    <div id="auth-name-group" class="space-y-1.5">
+                        <label class="text-xs font-semibold text-lavender-300">Ваше имя</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-lavender-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="auth-name" type="text" placeholder="Например, Алина" class="w-full pl-10 pr-4 py-3 rounded-xl bg-night-950/90 border border-purple-400/25 focus:border-fuchsia-400 focus:ring-1 focus:ring-fuchsia-400 text-sm text-lavender-100 placeholder-lavender-400/50 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-lavender-300">Email</label>
+                            <div class="relative">
+                                <i data-lucide="mail" class="w-4 h-4 text-lavender-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full pl-10 pr-4 py-3 rounded-xl bg-night-950/90 border border-purple-400/25 focus:border-fuchsia-400 focus:ring-1 focus:ring-fuchsia-400 text-sm text-lavender-100 placeholder-lavender-400/50 outline-none transition-all">
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-lavender-300">Пароль</label>
+                            <div class="relative">
+                                <i data-lucide="lock" class="w-4 h-4 text-lavender-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="auth-password" type="password" required minlength="4" placeholder="••••••••" class="w-full pl-10 pr-4 py-3 rounded-xl bg-night-950/90 border border-purple-400/25 focus:border-fuchsia-400 focus:ring-1 focus:ring-fuchsia-400 text-sm text-lavender-100 placeholder-lavender-400/50 outline-none transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Plan Selection (Visible on Register) -->
+                    <div id="auth-plan-selector" class="space-y-2.5 pt-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-lavender-300 block">Выберите тариф для старта</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Pro Trial Card -->
+                            <button type="button" id="plan-card-trial" onclick="selectAuthPlan('trial')" class="text-left p-4 rounded-2xl border-2 border-amber-400/80 bg-gradient-to-br from-violet-900/50 via-fuchsia-900/30 to-amber-500/15 relative overflow-hidden transition-all">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold uppercase">
+                                        <i data-lucide="crown" class="w-3 h-3"></i> Рекомендуем
+                                    </span>
+                                    <div id="plan-check-trial" class="w-5 h-5 rounded-full bg-amber-400 text-night-950 flex items-center justify-center">
+                                        <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                                    </div>
+                                </div>
+                                <p class="font-extrabold text-sm text-lavender-100">7 дней Pro бесплатно</p>
+                                <p class="text-[11px] text-lavender-300 mt-1 leading-snug">Безлимит статей, загрузка TXT/PDF, экспорт в Anki/Quizlet. Затем $6/мес.</p>
+                            </button>
+
+                            <!-- Free Plan Card -->
+                            <button type="button" id="plan-card-free" onclick="selectAuthPlan('free')" class="text-left p-4 rounded-2xl border border-purple-400/20 bg-night-950/60 hover:border-purple-400/40 transition-all">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[10px] font-bold uppercase text-lavender-400">Базовый</span>
+                                    <div id="plan-check-free" class="w-5 h-5 rounded-full border border-purple-400/40 flex items-center justify-center"></div>
+                                </div>
+                                <p class="font-bold text-sm text-lavender-100">Бесплатный тариф</p>
+                                <p class="text-[11px] text-lavender-400 mt-1 leading-snug">2 статьи в день, все 3 режима сложности и базовая статистика.</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Primary Submit Button -->
+                    <button type="submit" id="auth-submit-btn" class="w-full py-3.5 px-6 rounded-xl btn-orchid text-white font-extrabold text-sm flex items-center justify-center gap-2 mt-2">
+                        <span id="auth-submit-text">Активировать 7 дней Pro и начать</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- Divider & Quick Demo Login -->
+                <div class="space-y-3">
+                    <div class="relative flex items-center justify-center">
+                        <div class="border-t border-purple-400/20 w-full"></div>
+                        <span class="bg-night-700 px-3 text-[11px] text-lavender-400 shrink-0 rounded-full">или быстрый вход</span>
+                        <div class="border-t border-purple-400/20 w-full"></div>
+                    </div>
+
+                    <button type="button" onclick="quickDemoLogin()" class="w-full py-3 px-4 rounded-xl bg-night-950/80 hover:bg-night-900 border border-purple-400/25 hover:border-purple-400/50 text-lavender-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2.5 transition-all">
+                        <i data-lucide="zap" class="w-4 h-4 text-amber-400 fill-amber-400"></i>
+                        <span>Быстрый вход через Google / Демо-аккаунт (Pro Trial)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN APPLICATION SHELL (HIDDEN UNTIL AUTHENTICATED)                   -->
+    <!-- ===================================================================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Mobile Top Header (Visible on < lg) -->
+        <header class="lg:hidden sticky top-0 z-40 h-16 px-4 bg-night-900/95 backdrop-blur-md border-b border-purple-400/20 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <button onclick="toggleMobileSidebar()" class="p-2 rounded-xl bg-night-800 border border-purple-400/20 text-lavender-200 hover:text-white">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl btn-orchid flex items-center justify-center">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <span class="font-extrabold text-base text-lavender-100">ReadSurvive</span>
+                </div>
+            </div>
+            <span id="mobile-plan-badge" class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold">
+                PRO TRIAL • 7 дн.
+            </span>
+        </header>
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="hidden fixed inset-0 z-40 bg-night-950/80 backdrop-blur-sm lg:hidden"></div>
+
+        <!-- ==================== LEFT SIDEBAR ==================== -->
+        <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-night-900/95 backdrop-blur-xl border-r border-purple-400/20 flex flex-col justify-between p-4 transition-transform duration-300 -translate-x-full lg:translate-x-0 overflow-y-auto">
+            <div class="space-y-6">
+                <!-- Brand + Plan Status -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <button onclick="switchNavTab('quests')" class="flex items-center gap-2.5 text-left group">
+                            <div class="w-9 h-9 rounded-xl btn-orchid flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <i data-lucide="shield-alert" class="w-5 h-5 text-white stroke-[2.3]"></i>
+                            </div>
+                            <div>
+                                <span class="font-extrabold text-lg text-lavender-100 block leading-none">ReadSurvive</span>
+                                <span class="text-[10px] font-semibold text-fuchsia-400 tracking-wider uppercase">Режим выживания</span>
+                            </div>
+                        </button>
+                        <button onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-lavender-400 hover:text-white">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Subscription Status Pill -->
+                    <button onclick="openPricingModal()" id="sidebar-plan-badge" class="w-full px-3 py-2 rounded-xl bg-amber-400/10 border border-amber-400/30 hover:border-amber-400/60 flex items-center justify-between text-xs font-bold text-amber-300 transition-all">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+                            <span id="sidebar-plan-text">PRO TRIAL • 7 дн.</span>
+                        </span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-70"></i>
+                    </button>
+                </div>
+
+                <!-- BLOCK 1: READING MODES TABS -->
+                <div class="space-y-2">
+                    <p class="px-2 text-[11px] font-bold uppercase tracking-wider text-lavender-400">Режимы чтения</p>
+                    <div class="space-y-1.5" id="sidebar-mode-tabs">
+                        <!-- Survival -->
+                        <button type="button" onclick="selectMode('survival')" data-mode="survival" class="sidebar-mode-btn w-full text-left p-3 rounded-2xl border-2 border-fuchsia-500/80 bg-gradient-to-r from-violet-600/25 to-fuchsia-600/15 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-lavender-100 flex items-center gap-2">
+                                    <span>🛡️</span> Выживание
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">3 ❤️ • 15с</span>
+                            </div>
+                            <p class="text-[11px] text-lavender-300 mt-1">Стандартный квест с балансом фокуса.</p>
+                        </button>
+
+                        <!-- Hardcore -->
+                        <button type="button" onclick="selectMode('hardcore')" data-mode="hardcore" class="sidebar-mode-btn w-full text-left p-3 rounded-2xl border border-purple-400/15 bg-night-800/40 hover:bg-night-800/80 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-lavender-100 flex items-center gap-2">
+                                    <span>💀</span> Хардкор
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">1 ❤️ • 2x XP</span>
+                            </div>
+                            <p class="text-[11px] text-lavender-400 mt-1">10 сек на ответ. Без права на ошибку.</p>
+                        </button>
+
+                        <!-- Practice -->
+                        <button type="button" onclick="selectMode('practice')" data-mode="practice" class="sidebar-mode-btn w-full text-left p-3 rounded-2xl border border-purple-400/15 bg-night-800/40 hover:bg-night-800/80 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-lavender-100 flex items-center gap-2">
+                                    <span>🧘</span> Тренировка
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300">∞ ❤️ • Без таймера</span>
+                            </div>
+                            <p class="text-[11px] text-lavender-400 mt-1">Спокойный разбор и запоминание слов.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BLOCK 2: NAVIGATION TABS -->
+                <div class="space-y-1.5">
+                    <p class="px-2 text-[11px] font-bold uppercase tracking-wider text-lavender-400">Навигация</p>
+                    <button type="button" onclick="switchNavTab('quests')" data-nav="quests" class="sidebar-nav-btn w-full px-3.5 py-2.5 rounded-xl bg-purple-500/20 border border-purple-400/30 text-lavender-100 font-bold text-sm flex items-center gap-3 transition-all">
+                        <i data-lucide="book-open-text" class="w-4 h-4 text-fuchsia-400"></i>
+                        <span>Квесты и текст</span>
+                    </button>
+                    <button type="button" onclick="switchNavTab('vocab')" data-nav="vocab" class="sidebar-nav-btn w-full px-3.5 py-2.5 rounded-xl text-lavender-300 hover:bg-night-800/70 font-semibold text-sm flex items-center justify-between transition-all">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="book-marked" class="w-4 h-4 text-lavender-400"></i>
+                            <span>Мой словарь</span>
+                        </span>
+                        <span id="sidebar-vocab-count" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-night-950 text-lavender-300">0</span>
+                    </button>
+                    <button type="button" onclick="switchNavTab('stats')" data-nav="stats" class="sidebar-nav-btn w-full px-3.5 py-2.5 rounded-xl text-lavender-300 hover:bg-night-800/70 font-semibold text-sm flex items-center gap-3 transition-all">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-lavender-400"></i>
+                        <span>Статистика</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Profile Card -->
+            <div class="pt-4 mt-6 border-t border-purple-400/15 space-y-2.5">
+                <div class="p-3 rounded-2xl bg-night-950/70 border border-purple-400/15 flex items-center gap-3">
+                    <div id="profile-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 flex items-center justify-center font-extrabold text-sm text-white shrink-0">
+                        А
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p id="profile-name" class="text-xs font-bold text-lavender-100 truncate">Пользователь</p>
+                        <p id="profile-email" class="text-[11px] text-lavender-400 truncate">user@example.com</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="openPricingModal()" class="py-2 px-2.5 rounded-xl bg-night-800 hover:bg-night-700 border border-purple-400/20 text-[11px] font-bold text-amber-300 flex items-center justify-center gap-1 transition-all">
+                        <i data-lucide="crown" class="w-3.5 h-3.5"></i> Тариф Pro
+                    </button>
+                    <button onclick="logoutUser()" class="py-2 px-2.5 rounded-xl bg-night-950 hover:bg-rose-500/15 border border-purple-400/15 hover:border-rose-500/30 text-[11px] font-semibold text-lavender-400 hover:text-rose-300 flex items-center justify-center gap-1 transition-all">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Выйти
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ==================== MAIN CONTENT AREA ==================== -->
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full">
+
+            <!-- ========== TAB 1: QUESTS & TEXT ========== -->
+            <section id="view-quests" class="space-y-8 animate-slide-up">
+                <!-- Header Banner -->
+                <div class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-400/25 text-xs font-semibold text-lavender-200">
+                            <span id="active-mode-pill-icon">🛡️</span>
+                            <span id="active-mode-pill-text">Активный режим: Выживание (3 ❤️ • 15 сек)</span>
+                        </div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-lavender-100">Выберите статью или вставьте текст</h1>
+                        <p class="text-xs sm:text-sm text-lavender-400">Переключайте режим сложности в любое время на панели слева.</p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="px-4 py-2.5 rounded-2xl bg-night-950/80 border border-purple-400/20 text-center">
+                            <span class="text-[10px] uppercase font-bold text-lavender-400 block">Опыт</span>
+                            <span id="header-xp-value" class="text-lg font-extrabold text-amber-400">0 XP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Built-in English Articles Library -->
+                <div class="space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-lavender-400">Встроенная библиотека (EN)</h2>
+                        <span class="text-xs text-lavender-400">Мгновенный запуск</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Article 1 -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-fuchsia-400/50 transition-all group">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300 text-[11px] font-bold">EN • B2/C1</span>
+                                    <span class="text-[11px] text-lavender-400">4 абзаца</span>
+                                </div>
+                                <h3 class="font-bold text-base text-lavender-100 group-hover:text-fuchsia-300 transition-colors">The Illusion of Competence</h3>
+                                <p class="text-xs text-lavender-400 leading-relaxed">Почему пассивное перечитывание обманывает мозг и как работает активное припоминание.</p>
+                            </div>
+                            <button onclick="startDemoPreset('en_illusion')" class="w-full py-2.5 px-4 rounded-xl bg-night-700 hover:bg-gradient-to-r hover:from-violet-600 hover:to-fuchsia-600 text-lavender-100 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i> Начать квест
+                            </button>
+                        </div>
+
+                        <!-- Article 2 -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-fuchsia-400/50 transition-all group">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-300 text-[11px] font-bold">EN • C1</span>
+                                    <span class="text-[11px] text-lavender-400">4 абзаца</span>
+                                </div>
+                                <h3 class="font-bold text-base text-lavender-100 group-hover:text-fuchsia-300 transition-colors">Neuroscience of Deep Focus</h3>
+                                <p class="text-xs text-lavender-400 leading-relaxed">Как дофамин, префронтальная кора и переключение контекста влияют на нашу концентрацию.</p>
+                            </div>
+                            <button onclick="startDemoPreset('en_focus')" class="w-full py-2.5 px-4 rounded-xl bg-night-700 hover:bg-gradient-to-r hover:from-violet-600 hover:to-fuchsia-600 text-lavender-100 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i> Начать квест
+                            </button>
+                        </div>
+
+                        <!-- Article 3 -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-fuchsia-400/50 transition-all group">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[11px] font-bold">EN • B2</span>
+                                    <span class="text-[11px] text-lavender-400">4 абзаца</span>
+                                </div>
+                                <h3 class="font-bold text-base text-lavender-100 group-hover:text-fuchsia-300 transition-colors">The Psychology of Habits</h3>
+                                <p class="text-xs text-lavender-400 leading-relaxed">Петля привычки (триггер, действие, награда) и как перепрограммировать автоматизмы.</p>
+                            </div>
+                            <button onclick="startDemoPreset('en_habits')" class="w-full py-2.5 px-4 rounded-xl bg-night-700 hover:bg-gradient-to-r hover:from-violet-600 hover:to-fuchsia-600 text-lavender-100 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i> Начать квест
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Text / File Upload Card -->
+                <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-lavender-100 flex items-center gap-2">
+                                <i data-lucide="wand-2" class="w-4 h-4 text-fuchsia-400"></i>
+                                Загрузите свой текст на английском
+                            </h2>
+                            <p class="text-xs text-lavender-400 mt-0.5">Gemini AI разобьёт статью на абзацы, создаст микро-вопросы и соберёт словарь.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-night-950 hover:bg-night-700 border border-purple-400/25 text-xs font-semibold text-lavender-200 flex items-center gap-1.5 transition-all">
+                                <i data-lucide="upload" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+                                <span>Загрузить .TXT</span>
+                                <input type="file" id="txt-file-upload" accept=".txt" class="hidden" onchange="handleTxtUpload(event)">
+                            </label>
+                            <span id="custom-word-count" class="text-xs font-mono text-lavender-400 bg-night-950 px-2.5 py-1.5 rounded-xl border border-purple-400/15">0 слов</span>
+                        </div>
+                    </div>
+
+                    <textarea id="custom-text-input" rows="5" placeholder="Вставьте сюда английскую статью, главу книги или конспект лекции (от 2–3 абзацев)..." class="w-full rounded-2xl bg-night-950/90 border border-purple-400/20 focus:border-fuchsia-400 focus:ring-1 focus:ring-fuchsia-400 p-4 text-sm text-lavender-100 placeholder-lavender-400/50 outline-none resize-y transition-all"></textarea>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <span class="text-xs text-lavender-400 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Вопросы на русском + словарь оригинальных терминов
+                        </span>
+                        <button onclick="startCustomQuest()" class="w-full sm:w-auto px-6 py-3 rounded-xl btn-orchid text-white font-extrabold text-sm flex items-center justify-center gap-2">
+                            <span>Создать квест с ИИ</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 2: MY VOCABULARY ========== -->
+            <section id="view-vocab" class="hidden space-y-6 animate-slide-up">
+                <div class="glass-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-2xl font-extrabold text-lavender-100 flex items-center gap-2.5">
+                            <i data-lucide="book-marked" class="w-6 h-6 text-fuchsia-400"></i>
+                            Мой словарь
+                        </h1>
+                        <p class="text-xs sm:text-sm text-lavender-400 mt-1">Все сложные слова, встреченные и изученные в квестах.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="exportAllVocabAnki()" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Экспорт в Anki (.tsv)
+                        </button>
+                        <button onclick="copyAllVocabQuizlet()" class="px-4 py-2.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/35 text-lavender-200 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Копировать для Quizlet
+                        </button>
+                    </div>
+                </div>
+
+                <div id="vocab-empty-state" class="glass-card rounded-3xl p-10 text-center space-y-3">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-fuchsia-400">
+                        <i data-lucide="book-open" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="font-bold text-lavender-100">Словарь пока пуст</h3>
+                    <p class="text-xs text-lavender-400 max-w-sm mx-auto">Пройдите хотя бы один квест во вкладке «Квесты и текст», и все ключевые слова автоматически сохранятся здесь.</p>
+                    <button onclick="switchNavTab('quests')" class="mt-2 px-5 py-2.5 rounded-xl btn-orchid text-white font-bold text-xs">Перейти к статьям</button>
+                </div>
+
+                <div id="vocab-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </section>
+
+            <!-- ========== TAB 3: STATISTICS ========== -->
+            <section id="view-stats" class="hidden space-y-6 animate-slide-up">
+                <div class="glass-card rounded-3xl p-6">
+                    <h1 class="text-2xl font-extrabold text-lavender-100 flex items-center gap-2.5">
+                        <i data-lucide="bar-chart-3" class="w-6 h-6 text-fuchsia-400"></i>
+                        Общая статистика
+                    </h1>
+                    <p class="text-xs sm:text-sm text-lavender-400 mt-1">Ваш прогресс в освоении сложных текстов.</p>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card rounded-2xl p-5 space-y-1">
+                        <span class="text-xs text-lavender-400 flex items-center gap-1.5"><i data-lucide="gauge" class="w-3.5 h-3.5 text-emerald-400"></i> Ср. скорость</span>
+                        <p id="global-stat-wpm" class="text-3xl font-extrabold text-lavender-100">0</p>
+                        <span class="text-[11px] text-lavender-400">слов / мин</span>
+                    </div>
+                    <div class="glass-card rounded-2xl p-5 space-y-1">
+                        <span class="text-xs text-lavender-400 flex items-center gap-1.5"><i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400"></i> Лучшая серия</span>
+                        <p id="global-stat-streak" class="text-3xl font-extrabold text-amber-400">0</p>
+                        <span class="text-[11px] text-lavender-400">без ошибок</span>
+                    </div>
+                    <div class="glass-card rounded-2xl p-5 space-y-1">
+                        <span class="text-xs text-lavender-400 flex items-center gap-1.5"><i data-lucide="target" class="w-3.5 h-3.5 text-fuchsia-400"></i> Точность</span>
+                        <p id="global-stat-accuracy" class="text-3xl font-extrabold text-lavender-100">0%</p>
+                        <span class="text-[11px] text-lavender-400">верных ответов</span>
+                    </div>
+                    <div class="glass-card rounded-2xl p-5 space-y-1">
+                        <span class="text-xs text-lavender-400 flex items-center gap-1.5"><i data-lucide="trophy" class="w-3.5 h-3.5 text-violet-400"></i> Пройдено</span>
+                        <p id="global-stat-articles" class="text-3xl font-extrabold text-lavender-100">0</p>
+                        <span class="text-[11px] text-lavender-400">статей</span>
+                    </div>
+                </div>
+
+                <!-- Completed History -->
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-lavender-400">История пройденных квестов</h2>
+                    <div id="stats-history-list" class="space-y-2.5">
+                        <p class="text-xs text-lavender-400">Пока нет завершённых статей. Запустите свой первый квест!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== LOADING VIEW (AI GENERATION) ========== -->
+            <section id="view-loading" class="hidden py-24 flex flex-col items-center justify-center text-center space-y-6 animate-slide-up">
+                <div class="w-20 h-20 rounded-3xl bg-purple-500/15 border border-fuchsia-400/40 flex items-center justify-center animate-glow-pulse">
+                    <i data-lucide="cpu" class="w-10 h-10 text-fuchsia-400 animate-pulse"></i>
+                </div>
+                <div class="space-y-2 max-w-md">
+                    <h2 class="text-xl font-extrabold text-lavender-100">Создаём квест выживания...</h2>
+                    <p class="text-sm text-lavender-400">Gemini AI анализирует абзацы, подбирает сложные слова из контекста и формирует микро-вопросы.</p>
+                </div>
+            </section>
+
+            <!-- ========== GAMEPLAY VIEW ========== -->
+            <section id="view-game" class="hidden space-y-6 animate-slide-up">
+                <!-- Sticky Gameplay HUD -->
+                <div class="sticky top-16 lg:top-4 z-30 glass-card-elevated rounded-2xl p-4 shadow-2xl">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <!-- Hearts -->
+                        <div id="hud-hearts" class="flex items-center gap-1.5 text-lg"></div>
+
+                        <!-- Progress -->
+                        <div class="flex-1 min-w-[140px] max-w-xs space-y-1">
+                            <div class="flex items-center justify-between text-xs font-semibold">
+                                <span id="hud-progress-label" class="text-lavender-200">Абзац 1 из 4</span>
+                                <span id="hud-mode-badge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-purple-500/25 text-fuchsia-300">Выживание</span>
+                            </div>
+                            <div class="w-full h-2 bg-night-950 rounded-full overflow-hidden">
+                                <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500 rounded-full" style="width: 25%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Streak & Timer -->
+                        <div class="flex items-center gap-2.5">
+                            <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-night-950 border border-purple-400/20 text-xs font-bold text-amber-400">
+                                <i data-lucide="flame" class="w-3.5 h-3.5 fill-amber-400"></i>
+                                <span id="hud-streak">0</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-night-950 border border-purple-400/20 text-xs font-mono font-semibold text-lavender-200">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-lavender-400"></i>
+                                <span id="hud-timer">00:00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Title & Exit -->
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="game-title" class="text-lg sm:text-xl font-extrabold text-lavender-100">Заголовок</h2>
+                    <button onclick="exitGameToQuests()" class="text-xs text-lavender-400 hover:text-lavender-100 flex items-center gap-1 transition-colors">
+                        <i data-lucide="x" class="w-4 h-4"></i> Выйти
+                    </button>
+                </div>
+
+                <!-- Unlocked Paragraphs Feed -->
+                <div id="unlocked-paragraphs-feed" class="space-y-3.5"></div>
+
+                <!-- Active Paragraph Card -->
+                <div id="active-paragraph-card" class="glass-card-elevated rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-slide-up">
+                    <div class="flex items-center justify-between">
+                        <span id="active-paragraph-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-300 text-xs font-bold">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Абзац 1
+                        </span>
+                        <span id="active-paragraph-words" class="text-xs font-mono text-lavender-400"></span>
+                    </div>
+
+                    <p id="active-paragraph-text" class="font-serif text-base sm:text-lg leading-relaxed sm:leading-loose text-lavender-100"></p>
+
+                    <div id="quiz-trigger-container" class="pt-2">
+                        <button onclick="openChallenge()" class="w-full py-4 px-6 rounded-2xl btn-orchid text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5">
+                            <i data-lucide="zap" class="w-5 h-5 fill-white"></i>
+                            <span id="open-quiz-btn-text">Открыть дальше — тест (15 сек)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Micro-Question Challenge Card -->
+                <div id="challenge-card" class="hidden glass-card-elevated rounded-3xl p-5 sm:p-7 border-2 border-purple-400/40 shadow-2xl space-y-5 animate-slide-up">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span id="challenge-type-badge" class="px-2.5 py-0.5 rounded-full bg-violet-500/25 text-lavender-200">Проверка смысла</span>
+                            <span id="countdown-text" class="font-mono text-emerald-400 text-sm">15.0с</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-night-950 rounded-full overflow-hidden border border-purple-400/20">
+                            <div id="countdown-bar" class="h-full bg-emerald-400 transition-all duration-100 ease-linear rounded-full" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <h3 id="challenge-question" class="text-base sm:text-lg font-bold text-lavender-100 leading-snug"></h3>
+
+                    <div id="challenge-options" class="grid grid-cols-1 gap-2.5"></div>
+
+                    <!-- Feedback -->
+                    <div id="challenge-feedback" class="hidden p-4 rounded-2xl border space-y-3 animate-slide-up">
+                        <div class="flex items-start gap-3">
+                            <div id="feedback-icon" class="mt-0.5"></div>
+                            <div class="space-y-1 flex-1">
+                                <p id="feedback-title" class="font-bold text-sm"></p>
+                                <p id="feedback-explanation" class="text-xs sm:text-sm text-lavender-200 leading-relaxed"></p>
+                            </div>
+                        </div>
+                        <button onclick="advanceParagraph()" class="w-full py-3 px-4 rounded-xl bg-lavender-100 hover:bg-white text-night-950 font-extrabold text-sm flex items-center justify-center gap-2 transition-all">
+                            <span id="next-paragraph-btn-text">Открыть следующий абзац</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VICTORY VIEW ========== -->
+            <section id="view-victory" class="hidden space-y-7 animate-slide-up">
+                <div class="victory-gradient-card p-6 sm:p-8 shadow-2xl">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-purple-400/20">
+                        <div class="space-y-1">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 text-emerald-300 text-xs font-extrabold">
+                                <i data-lucide="trophy" class="w-3.5 h-3.5"></i> КВЕСТ ПРОЙДЕН!
+                            </div>
+                            <h2 id="victory-title" class="text-2xl sm:text-3xl font-extrabold text-lavender-100">Отличная работа!</h2>
+                            <p id="victory-xp-badge" class="text-xs font-bold text-amber-400">+120 XP заработано</p>
+                        </div>
+                        <div id="victory-hearts-summary" class="px-4 py-2 rounded-2xl bg-night-950/90 border border-purple-400/20 text-sm font-bold"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 py-6">
+                        <div class="p-4 rounded-2xl bg-night-950/85 border border-purple-400/20 space-y-1">
+                            <span class="text-xs text-lavender-400">Скорость</span>
+                            <p id="stat-wpm" class="text-2xl sm:text-3xl font-extrabold text-lavender-100">0</p>
+                            <span class="text-[11px] text-lavender-400">слов / мин</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-night-950/85 border border-purple-400/20 space-y-1">
+                            <span class="text-xs text-lavender-400">Точность</span>
+                            <p id="stat-accuracy" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0%</p>
+                            <span id="stat-accuracy-sub" class="text-[11px] text-lavender-400">0 из 0</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-night-950/85 border border-purple-400/20 space-y-1">
+                            <span class="text-xs text-lavender-400">Макс. серия</span>
+                            <p id="stat-streak" class="text-2xl sm:text-3xl font-extrabold text-amber-400">0</p>
+                            <span class="text-[11px] text-lavender-400">без ошибок</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-night-950/85 border border-purple-400/20 space-y-1">
+                            <span class="text-xs text-lavender-400">Время</span>
+                            <p id="stat-time" class="text-2xl sm:text-3xl font-extrabold text-lavender-100">00:00</p>
+                            <span class="text-[11px] text-lavender-400">чтения</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-purple-400/20 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-semibold text-lavender-400">ReadSurvive • Режим выживания</span>
+                        <button onclick="copyShareStats()" class="px-4 py-2 rounded-xl bg-night-700 hover:bg-night-600 text-lavender-100 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Скопировать карточку
+                        </button>
+                    </div>
+                </div>
+
+                <!-- New Words from this Quest -->
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-lavender-100">Новые слова добавлены в «Мой словарь»</h3>
+                            <p class="text-xs text-lavender-400">Экспортируйте их для интервального повторения.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="exportCurrentQuestAnki()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Anki (.tsv)
+                            </button>
+                            <button onclick="copyCurrentQuestQuizlet()" class="px-3.5 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/35 text-lavender-200 text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Quizlet
+                            </button>
+                        </div>
+                    </div>
+                    <div id="victory-vocab-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <div class="flex justify-center">
+                    <button onclick="switchNavTab('quests')" class="px-8 py-3.5 rounded-xl btn-orchid text-white font-extrabold text-sm flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> К новым статьям
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL: GAME OVER (SECOND CHANCE) ==================== -->
+    <div id="modal-gameover" class="hidden fixed inset-0 z-[70] bg-night-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md glass-card-elevated rounded-3xl p-6 sm:p-7 border-rose-500/40 text-center space-y-5 animate-slide-up">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center text-rose-400">
+                <i data-lucide="heart-crack" class="w-8 h-8"></i>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-2xl font-extrabold text-lavender-100">Жизни закончились!</h3>
+                <p class="text-sm text-lavender-400">Сложные тексты требуют тренировки. Используйте «Второй шанс», чтобы продолжить с текущего абзаца.</p>
+            </div>
+            <div class="flex flex-col gap-2.5 pt-1">
+                <button onclick="secondChance()" class="w-full py-3.5 px-4 rounded-xl btn-orchid text-white font-extrabold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="heart" class="w-4 h-4 fill-white"></i> Продолжить (Второй шанс +1 ❤️)
+                </button>
+                <button onclick="restartCurrentQuest()" class="w-full py-3 px-4 rounded-xl bg-night-800 hover:bg-night-700 text-lavender-100 font-bold text-sm transition-all">
+                    Начать статью заново
+                </button>
+                <button onclick="closeGameOverAndExit()" class="py-2 text-xs text-lavender-400 hover:text-lavender-100">
+                    Вернуться в библиотеку
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PRICING & PRO MANAGEMENT ==================== -->
+    <div id="modal-pricing" class="hidden fixed inset-0 z-[70] bg-night-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-lg glass-card-elevated rounded-3xl p-6 sm:p-8 space-y-6 animate-slide-up relative">
+            <button onclick="closePricingModal()" class="absolute top-5 right-5 p-2 rounded-xl bg-night-800 hover:bg-night-700 text-lavender-400 hover:text-white">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <div class="space-y-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 text-xs font-extrabold">
+                    <i data-lucide="crown" class="w-3.5 h-3.5"></i> READSURVIVE PRO
+                </span>
+                <h3 class="text-2xl font-extrabold text-lavender-100">Учитесь без ограничений</h3>
+                <p class="text-sm text-lavender-400">7 дней бесплатно, затем $6/мес. Отмена в один клик.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl bg-night-950/80 border border-purple-400/20 space-y-3">
+                    <div>
+                        <h4 class="font-bold text-lavender-100">Free</h4>
+                        <p class="text-2xl font-extrabold text-lavender-200 mt-1">$0 <span class="text-xs font-normal text-lavender-400">/ мес</span></p>
+                    </div>
+                    <ul class="space-y-2 text-xs text-lavender-400">
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> 2 статьи в день</li>
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> 3 режима чтения</li>
+                    </ul>
+                </div>
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-violet-900/40 to-fuchsia-900/30 border border-amber-400/50 space-y-3">
+                    <div>
+                        <h4 class="font-bold text-amber-300">Pro Trial / Pro</h4>
+                        <p class="text-2xl font-extrabold text-white mt-1">$6 <span class="text-xs font-normal text-lavender-300">/ мес</span></p>
+                    </div>
+                    <ul class="space-y-2 text-xs text-lavender-200">
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-amber-400"></i> Безлимит статей</li>
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-amber-400"></i> Загрузка TXT / PDF</li>
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-amber-400"></i> Экспорт в Anki / Quizlet</li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="activateProTrialFromModal()" class="w-full py-3.5 px-5 rounded-xl btn-orchid text-white font-extrabold text-sm">
+                Активировать 7 дней Pro бесплатно
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIC                                                      -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. BUILT-IN ENGLISH ARTICLES LIBRARY
+        const DEMO_PRESETS = {
+            en_illusion: {
+                title: "The Illusion of Competence",
+                paragraphs: [
+                    "When students prepare for an exam, the most ubiquitous strategy is passive rereading. Highlighting colorful passages and skimming through textbook chapters feels remarkably productive because the material becomes increasingly familiar with each pass. However, cognitive psychologists warn that this sense of fluency is deceptive: recognizing a concept on a page is fundamentally different from being able to retrieve it from memory under pressure.",
+                    "This phenomenon is known as the illusion of competence. Our brains are wired to conflate familiarity with mastery. When you read a well-crafted explanation of a complex mechanism, your mind nods along effortlessly, tricking you into believing you have internalized the logic. Yet the moment you close the book and attempt to articulate the idea in your own words, the mental scaffolding collapses.",
+                    "To shatter this illusion, learners must embrace 'desirable difficulties'—techniques that feel slower and more strenuous in the moment but yield durable retention. Chief among these is active recall: forcing the brain to reconstruct information without looking at the source. Even a brief, low-stakes quiz after a single paragraph strengthens neural pathways far more effectively than hours of passive review.",
+                    "Ultimately, genuine comprehension is not a spectator sport. Reading a challenging text in a foreign language requires constant friction and interrogation. By pausing to verify meaning and deduce unfamiliar vocabulary from context, you transform reading from a fragile, fleeting impression into resilient, long-term knowledge."
+                ],
+                challenges: [
+                    {
+                        type: "vocab",
+                        question: "Что означает слово «ubiquitous» в первом абзаце?",
+                        options: ["Устаревшая и редкая", "Повсеместная, встречающаяся везде", "Научно доказанная", "Слишком сложная"],
+                        correctIndex: 1,
+                        explanation: "«Ubiquitous» означает «повсеместный» — пассивное перечитывание является самой частой стратегией.",
+                        keyWord: { term: "ubiquitous", definition: "повсеместный, вездесущий", context: "the most ubiquitous strategy is passive rereading" }
+                    },
+                    {
+                        type: "vocab",
+                        question: "Что означает глагол «conflate» во фразе «conflate familiarity with mastery»?",
+                        options: ["Ошибочно смешивать / путать два понятия", "Полностью отрицать", "Последовательно развивать", "Сравнивать по важности"],
+                        correctIndex: 0,
+                        explanation: "«Conflate» — ошибочно объединять или путать два разных понятия (знакомость и мастерство).",
+                        keyWord: { term: "conflate", definition: "смешивать, путать два понятия", context: "wired to conflate familiarity with mastery" }
+                    },
+                    {
+                        type: "meaning",
+                        question: "В чём суть «desirable difficulties» (желательных трудностей)?",
+                        options: ["Нужно читать только длинные учебники", "Методы с большим усилием сейчас дают прочное запоминание", "Сложные слова лучше пропускать", "Учиться лучше в шумной комнате"],
+                        correctIndex: 1,
+                        explanation: "Активное припоминание кажется сложнее в моменте, но формирует долговечную память.",
+                        keyWord: { term: "strenuous", definition: "напряжённый, требующий больших усилий", context: "techniques that feel slower and more strenuous" }
+                    },
+                    {
+                        type: "vocab",
+                        question: "Какое значение имеет слово «resilient» в последнем предложении?",
+                        options: ["Поверхностный", "Временный", "Устойчивый, прочный", "Узкоспециализированный"],
+                        correctIndex: 2,
+                        explanation: "«Resilient» — устойчивый, прочный; противопоставляется хрупкому (fragile) впечатлению.",
+                        keyWord: { term: "resilient", definition: "устойчивый, прочный", context: "into resilient, long-term knowledge" }
+                    }
+                ]
+            },
+            en_focus: {
+                title: "Neuroscience of Deep Focus",
+                paragraphs: [
+                    "In the modern digital ecosystem, human attention has become a fiercely contested commodity. Every ping from a smartphone triggers a phasic spike of dopamine—a neurotransmitter often mischaracterized as the molecule of pleasure, when in reality it governs anticipation and craving. This constant barrage of micro-rewards fragments our executive control.",
+                    "Neuroscientists distinguish between tonic dopamine, which maintains our baseline drive for sustained effort, and phasic dopamine, which erupts in response to novel stimuli. When we indulge in relentless context switching between tabs and notifications, our receptors undergo desensitization, making deep, analytical reading feel subjectively arduous.",
+                    "Reclaiming deep focus requires deliberate cognitive friction. When you commit to a single complex text without external interruptions, your prefrontal cortex gradually suppresses distracting impulses. After roughly fifteen minutes of uninterrupted immersion, the brain enters a flow state where comprehension accelerates.",
+                    "Ultimately, concentration is a trainable neural circuit rather than a fixed personality trait. By practicing structured, active reading sessions with clear micro-goals, you recalibrate your reward system to derive genuine satisfaction from intellectual mastery."
+                ],
+                challenges: [
+                    {
+                        type: "meaning",
+                        question: "За что на самом деле отвечает дофамин согласно первому абзацу?",
+                        options: ["Только за сон и отдых", "За предвкушение и сильное желание (craving)", "За блокировку памяти", "За физическую силу"],
+                        correctIndex: 1,
+                        explanation: "Дофамин часто ошибочно называют молекулой удовольствия, но он управляет предвкушением и тягой.",
+                        keyWord: { term: "anticipation", definition: "предвкушение, ожидание", context: "it governs anticipation and craving" }
+                    },
+                    {
+                        type: "vocab",
+                        question: "Что означает слово «arduous» во втором абзаце?",
+                        options: ["Лёгкий и приятный", "Трудный, изнурительный", "Быстрый", "Бессмысленный"],
+                        correctIndex: 1,
+                        explanation: "«Arduous» означает «трудный, требующий больших усилий» — после соцсетей глубокое чтение кажется тяжёлым.",
+                        keyWord: { term: "arduous", definition: "трудный, тяжёлый, изнурительный", context: "making deep, analytical reading feel subjectively arduous" }
+                    },
+                    {
+                        type: "meaning",
+                        question: "Что происходит примерно через 15 минут непрерывного погружения в один текст?",
+                        options: ["Мозг полностью устаёт", "Мозг входит в состояние потока и понимание ускоряется", "Уровень дофамина падает до нуля", "Возникает желание переключить вкладку"],
+                        correctIndex: 1,
+                        explanation: "Префронтальная кора подавляет отвлечения, и мозг входит в состояние потока (flow state).",
+                        keyWord: { term: "immersion", definition: "погружение, глубокая вовлечённость", context: "fifteen minutes of uninterrupted immersion" }
+                    },
+                    {
+                        type: "vocab",
+                        question: "Что означает глагол «recalibrate» в последнем предложении?",
+                        options: ["Полностью отключить", "Перенастроить, откалибровать заново", "Сломать", "Ускорить в два раза"],
+                        correctIndex: 1,
+                        explanation: "«Recalibrate» — перенастроить систему вознаграждения так, чтобы получать удовольствие от сложных задач.",
+                        keyWord: { term: "recalibrate", definition: "перенастроить, откалибровать заново", context: "you recalibrate your reward system" }
+                    }
+                ]
+            },
+            en_habits: {
+                title: "The Psychology of Habits",
+                paragraphs: [
+                    "Nearly half of the actions we perform every day are not the result of conscious deliberation, but rather ingrained habits. From the moment we wake up, our basal ganglia—a deep brain structure responsible for pattern recognition—executes automated routines to conserve precious mental energy.",
+                    "Behavioral researchers break every habit down into a neurological loop consisting of a cue, a routine, and a reward. The cue acts as a trigger that tells the brain to switch into automatic mode. Because this loop operates beneath conscious awareness, attempting to eradicate a bad habit through sheer willpower almost always fails.",
+                    "The golden rule of habit transformation is not deletion, but substitution. If you keep the original cue and deliver a comparable reward while inserting a healthier routine in between, the brain accepts the new pathway with far less resistance. Small, incremental adjustments compound into remarkable behavioral shifts over time.",
+                    "By designing your environment to make constructive cues conspicuous and destructive cues invisible, you stop fighting your own neurobiology. Mastery of complex skills—like reading daily in English—becomes effortless once it transitions from a forced chore into an automatic identity."
+                ],
+                challenges: [
+                    {
+                        type: "vocab",
+                        question: "Что означает слово «ingrained» в первом абзаце?",
+                        options: ["Случайный", "Глубоко укоренившийся", "Недавно выученный", "Временный"],
+                        correctIndex: 1,
+                        explanation: "«Ingrained» — глубоко укоренившийся, прочно вошедший в привычку.",
+                        keyWord: { term: "ingrained", definition: "глубоко укоренившийся", context: "not conscious deliberation, but ingrained habits" }
+                    },
+                    {
+                        type: "vocab",
+                        question: "Что означает глагол «eradicate» во втором абзаце?",
+                        options: ["Искоренить, полностью уничтожить", "Усилить", "Записать", "Отложить на потом"],
+                        correctIndex: 0,
+                        explanation: "«Eradicate» — искоренить; попытка убрать вредную привычку одной силой воли почти всегда терпит неудачу.",
+                        keyWord: { term: "eradicate", definition: "искоренить, полностью устранить", context: "attempting to eradicate a bad habit" }
+                    },
+                    {
+                        type: "meaning",
+                        question: "В чём заключается «золотое правило» изменения привычек?",
+                        options: ["Полное удаление триггера", "Замена действия (routine) при сохранении триггера и награды", "Отказ от любых наград", "Резкое изменение всей жизни за один день"],
+                        correctIndex: 1,
+                        explanation: "Нужно не удалять привычку, а подставлять более полезное действие между прежним триггером и наградой.",
+                        keyWord: { term: "incremental", definition: "постепенный, пошаговый", context: "Small, incremental adjustments compound" }
+                    },
+                    {
+                        type: "vocab",
+                        question: "Что означает слово «conspicuous» в последнем абзаце?",
+                        options: ["Скрытый", "Заметный, бросающийся в глаза", "Сложный", "Дорогой"],
+                        correctIndex: 1,
+                        explanation: "«Conspicuous» — заметный, очевидный; полезные триггеры нужно делать заметными в окружении.",
+                        keyWord: { term: "conspicuous", definition: "заметный, бросающийся в глаза", context: "make constructive cues conspicuous" }
+                    }
+                ]
+            }
+        };
+
+        // 2. MODES CONFIG
+        const MODES = {
+            survival: { name: 'Выживание', icon: '🛡️', lives: 3, timeLimit: 15, xpMult: 1, desc: '3 ❤️ • 15 сек' },
+            hardcore: { name: 'Хардкор', icon: '💀', lives: 1, timeLimit: 10, xpMult: 2, desc: '1 ❤️ • 10 сек • 2x XP' },
+            practice: { name: 'Тренировка', icon: '🧘', lives: 999, timeLimit: 0, xpMult: 0.5, desc: '∞ ❤️ • Без таймера' }
+        };
+
+        // 3. APPLICATION STATE (In-memory, zero storage errors)
+        let appState = {
+            authTab: 'register',
+            selectedAuthPlan: 'trial', // 'trial' | 'free'
+            user: null, // { name, email, plan: 'trial'|'free', trialDaysLeft: 7, dailyLeft: 2, xp: 0 }
+            selectedMode: 'survival',
+            activeNav: 'quests',
+            vocab: [], // [{ term, definition, context, articleTitle }]
+            history: [], // [{ title, mode, wpm, accuracy, streak, xp, date }]
+            // Active quest state
+            currentQuest: null,
+            currentIndex: 0,
+            lives: 3,
+            maxLives: 3,
+            streak: 0,
+            bestStreak: 0,
+            correctCount: 0,
+            answeredCount: 0,
+            totalWords: 0,
+            elapsedSeconds: 0,
+            globalTimer: null,
+            questionTimer: null,
+            questionTimeLeft: 15,
+            hasAnsweredCurrent: false
+        };
+
+        window.onload = function () {
+            lucide.createIcons();
+            const textarea = document.getElementById('custom-text-input');
+            if (textarea) {
+                textarea.addEventListener('input', () => {
+                    const words = textarea.value.trim() ? textarea.value.trim().split(/\s+/).length : 0;
+                    document.getElementById('custom-word-count').textContent = `${words} слов`;
+                });
+            }
+        };
+
+        // ==========================================
+        // 4. AUTH & PRO TRIAL FLOW
+        // ==========================================
+        function switchAuthTab(tab) {
+            appState.authTab = tab;
+            const isReg = tab === 'register';
+            document.getElementById('tab-register').className = isReg
+                ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow transition-all'
+                : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-lavender-400 hover:text-lavender-100 transition-all';
+            document.getElementById('tab-login').className = !isReg
+                ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow transition-all'
+                : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-lavender-400 hover:text-lavender-100 transition-all';
+
+            document.getElementById('auth-name-group').classList.toggle('hidden', !isReg);
+            document.getElementById('auth-plan-selector').classList.toggle('hidden', !isReg);
+            updateAuthSubmitLabel();
+        }
+
+        function selectAuthPlan(plan) {
+            appState.selectedAuthPlan = plan;
+            const trialCard = document.getElementById('plan-card-trial');
+            const freeCard = document.getElementById('plan-card-free');
+            const trialCheck = document.getElementById('plan-check-trial');
+            const freeCheck = document.getElementById('plan-check-free');
+
+            if (plan === 'trial') {
+                trialCard.className = 'text-left p-4 rounded-2xl border-2 border-amber-400/80 bg-gradient-to-br from-violet-900/50 via-fuchsia-900/30 to-amber-500/15 relative overflow-hidden transition-all';
+                freeCard.className = 'text-left p-4 rounded-2xl border border-purple-400/20 bg-night-950/60 hover:border-purple-400/40 transition-all';
+                trialCheck.className = 'w-5 h-5 rounded-full bg-amber-400 text-night-950 flex items-center justify-center';
+                trialCheck.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>';
+                freeCheck.className = 'w-5 h-5 rounded-full border border-purple-400/40 flex items-center justify-center';
+                freeCheck.innerHTML = '';
+            } else {
+                freeCard.className = 'text-left p-4 rounded-2xl border-2 border-fuchsia-400/80 bg-purple-900/35 relative overflow-hidden transition-all';
+                trialCard.className = 'text-left p-4 rounded-2xl border border-purple-400/20 bg-night-950/60 hover:border-purple-400/40 transition-all';
+                freeCheck.className = 'w-5 h-5 rounded-full bg-fuchsia-400 text-night-950 flex items-center justify-center';
+                freeCheck.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>';
+                trialCheck.className = 'w-5 h-5 rounded-full border border-purple-400/40 flex items-center justify-center';
+                trialCheck.innerHTML = '';
+            }
+            lucide.createIcons();
+            updateAuthSubmitLabel();
+        }
+
+        function updateAuthSubmitLabel() {
+            const btnText = document.getElementById('auth-submit-text');
+            if (appState.authTab === 'login') {
+                btnText.textContent = 'Войти в аккаунт';
+            } else {
+                btnText.textContent = appState.selectedAuthPlan === 'trial'
+                    ? 'Активировать 7 дней Pro и начать'
+                    : 'Создать бесплатный аккаунт';
+            }
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const rawName = document.getElementById('auth-name').value.trim();
+            const name = rawName || email.split('@')[0] || 'Читатель';
+
+            enterAppWithUser({
+                name,
+                email,
+                plan: appState.authTab === 'register' ? appState.selectedAuthPlan : 'trial',
+                trialDaysLeft: 7,
+                dailyLeft: 2,
+                xp: 0
+            });
+        }
+
+        function quickDemoLogin() {
+            enterAppWithUser({
+                name: 'Алина (Demo)',
+                email: 'alina@readsurvive.app',
+                plan: 'trial',
+                trialDaysLeft: 7,
+                dailyLeft: 2,
+                xp: 0
+            });
+        }
+
+        function enterAppWithUser(userObj) {
+            appState.user = userObj;
+            document.getElementById('auth-gatekeeper').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            updateUserUI();
+            switchNavTab('quests');
+            showToast(
+                userObj.plan === 'trial'
+                    ? `Добро пожаловать, ${userObj.name}! Активирован Pro Trial на 7 дней.`
+                    : `Добро пожаловать, ${userObj.name}!`,
+                'emerald'
+            );
+            lucide.createIcons();
+        }
+
+        function logoutUser() {
+            stopAllTimers();
+            appState.user = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-gatekeeper').classList.remove('hidden');
+            showToast('Вы вышли из аккаунта.', 'purple');
+        }
+
+        function updateUserUI() {
+            if (!appState.user) return;
+            const u = appState.user;
+            document.getElementById('profile-name').textContent = u.name;
+            document.getElementById('profile-email').textContent = u.email;
+            document.getElementById('profile-avatar').textContent = u.name.charAt(0).toUpperCase();
+            document.getElementById('header-xp-value').textContent = `${u.xp} XP`;
+
+            const planText = u.plan === 'trial'
+                ? `PRO TRIAL • ${u.trialDaysLeft} дн.`
+                : `FREE • ${u.dailyLeft}/2 статей`;
+            document.getElementById('sidebar-plan-text').textContent = planText;
+            document.getElementById('mobile-plan-badge').textContent = planText;
+            document.getElementById('sidebar-vocab-count').textContent = appState.vocab.length;
+        }
+
+        // ==========================================
+        // 5. SIDEBAR NAVIGATION & MODE SWITCHING
+        // ==========================================
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function selectMode(modeKey) {
+            appState.selectedMode = modeKey;
+            const m = MODES[modeKey];
+            document.querySelectorAll('.sidebar-mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === modeKey;
+                btn.className = active
+                    ? 'sidebar-mode-btn w-full text-left p-3 rounded-2xl border-2 border-fuchsia-500/80 bg-gradient-to-r from-violet-600/25 to-fuchsia-600/15 transition-all'
+                    : 'sidebar-mode-btn w-full text-left p-3 rounded-2xl border border-purple-400/15 bg-night-800/40 hover:bg-night-800/80 transition-all';
+            });
+            document.getElementById('active-mode-pill-icon').textContent = m.icon;
+            document.getElementById('active-mode-pill-text').textContent = `Активный режим: ${m.name} (${m.desc})`;
+            showToast(`Режим изменён: ${m.icon} ${m.name}`, 'purple');
+        }
+
+        function showMainView(viewId) {
+            ['view-quests', 'view-vocab', 'view-stats', 'view-loading', 'view-game', 'view-victory'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function switchNavTab(navKey) {
+            stopAllTimers();
+            appState.activeNav = navKey;
+            document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
+                const active = btn.dataset.nav === navKey;
+                btn.className = active
+                    ? 'sidebar-nav-btn w-full px-3.5 py-2.5 rounded-xl bg-purple-500/20 border border-purple-400/30 text-lavender-100 font-bold text-sm flex items-center justify-between gap-3 transition-all'
+                    : 'sidebar-nav-btn w-full px-3.5 py-2.5 rounded-xl text-lavender-300 hover:bg-night-800/70 font-semibold text-sm flex items-center justify-between gap-3 transition-all';
+            });
+
+            if (navKey === 'quests') showMainView('view-quests');
+            if (navKey === 'vocab') { renderVocabView(); showMainView('view-vocab'); }
+            if (navKey === 'stats') { renderStatsView(); showMainView('view-stats'); }
+
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('app-sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleMobileSidebar();
+            }
+        }
+
+        // ==========================================
+        // 6. QUEST CREATION (PRESET / TXT / GEMINI)
+        // ==========================================
+        function handleTxtUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const text = ev.target.result || '';
+                document.getElementById('custom-text-input').value = text;
+                const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+                document.getElementById('custom-word-count').textContent = `${words} слов`;
+                showToast(`Файл «${file.name}» загружен!`, 'emerald');
+            };
+            reader.readAsText(file);
+        }
+
+        function checkQuotaBeforeStart() {
+            if (!appState.user || appState.user.plan === 'trial') return true;
+            if (appState.user.dailyLeft <= 0) {
+                showToast('Лимит бесплатных статей исчерпан. Активируйте 7 дней Pro бесплатно!', 'amber');
+                openPricingModal();
+                return false;
+            }
+            appState.user.dailyLeft--;
+            updateUserUI();
+            return true;
+        }
+
+        function startDemoPreset(key) {
+            const preset = DEMO_PRESETS[key];
+            if (!preset) return;
+            launchQuest({ title: preset.title, paragraphs: preset.paragraphs, challenges: preset.challenges });
+        }
+
+        function splitTextIntoParagraphs(rawText) {
+            let blocks = rawText.split(/\n\s*\n/).map(p => p.trim()).filter(p => p.length > 30);
+            if (blocks.length < 2) blocks = rawText.split(/\n/).map(p => p.trim()).filter(p => p.length > 30);
+            if (blocks.length < 2) {
+                const sentences = rawText.match(/[^.!?]+[.!?]+/g) || [rawText];
+                const chunkSize = Math.max(1, Math.ceil(sentences.length / 4));
+                blocks = [];
+                for (let i = 0; i < sentences.length; i += chunkSize) {
+                    blocks.push(sentences.slice(i, i + chunkSize).join(' ').trim());
+                }
+            }
+            return blocks.slice(0, 5);
+        }
+
+        async function startCustomQuest() {
+            const rawText = document.getElementById('custom-text-input').value.trim();
+            if (rawText.length < 100) {
+                showToast('Вставьте текст подлиннее (минимум 2–3 предложения).', 'amber');
+                return;
+            }
+            if (!checkQuotaBeforeStart()) return;
+
+            const paragraphs = splitTextIntoParagraphs(rawText);
+            showMainView('view-loading');
+
+            try {
+                const challenges = await generateChallengesWithGemini(paragraphs);
+                const firstLine = paragraphs[0].split(/[.!?\n]/)[0].slice(0, 52);
+                launchQuest({
+                    title: firstLine.length >= 52 ? firstLine + '...' : firstLine,
+                    paragraphs,
+                    challenges
+                });
+            } catch (err) {
+                console.error(err);
+                showToast('Ошибка генерации ИИ. Попробуйте снова или выберите встроенную статью.', 'rose');
+                showMainView('view-quests');
+            }
+        }
+
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let i = 0; i <= maxRetries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status === 429 || res.status >= 500) {
+                        if (i === maxRetries) throw new Error(`HTTP ${res.status}`);
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw new Error(`HTTP ${res.status}`);
+                } catch (e) {
+                    if (i === maxRetries) throw e;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function generateChallengesWithGemini(paragraphs) {
+            const apiKey = ""; // Provided at runtime
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `Ты — эксперт по активному чтению. Для КАЖДОГО из ${paragraphs.length} абзацев создай 1 короткий микро-вопрос (по смыслу или на угадывание сложного слова из контекста). Вопросы, варианты и объяснения — на русском языке, ключевой термин (keyWord.term) — на языке оригинала.`;
+            const userPrompt = paragraphs.map((p, i) => `Абзац ${i + 1}:\n${p}`).join('\n\n');
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                type: { type: "STRING", enum: ["vocab", "meaning"] },
+                                question: { type: "STRING" },
+                                options: { type: "ARRAY", items: { type: "STRING" } },
+                                correctIndex: { type: "INTEGER" },
+                                explanation: { type: "STRING" },
+                                keyWord: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        term: { type: "STRING" },
+                                        definition: { type: "STRING" },
+                                        context: { type: "STRING" }
+                                    },
+                                    required: ["term", "definition"]
+                                }
+                            },
+                            required: ["type", "question", "options", "correctIndex", "explanation", "keyWord"]
+                        }
+                    }
+                }
+            };
+
+            const res = await fetchWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            return JSON.parse(text);
+        }
+
+        // ==========================================
+        // 7. GAMEPLAY ENGINE
+        // ==========================================
+        function launchQuest(questData) {
+            const mode = MODES[appState.selectedMode];
+            appState.currentQuest = questData;
+            appState.currentIndex = 0;
+            appState.lives = mode.lives;
+            appState.maxLives = mode.lives;
+            appState.streak = 0;
+            appState.bestStreak = 0;
+            appState.correctCount = 0;
+            appState.answeredCount = 0;
+            appState.elapsedSeconds = 0;
+            appState.totalWords = questData.paragraphs.join(' ').trim().split(/\s+/).length;
+            appState.hasAnsweredCurrent = false;
+
+            document.getElementById('game-title').textContent = questData.title;
+            document.getElementById('hud-mode-badge').textContent = `${mode.icon} ${mode.name}`;
+            document.getElementById('unlocked-paragraphs-feed').innerHTML = '';
+            document.getElementById('modal-gameover').classList.add('hidden');
+
+            showMainView('view-game');
+            startGlobalTimer();
+            renderHUD(false);
+            renderCurrentParagraph();
+        }
+
+        function startGlobalTimer() {
+            stopAllTimers();
+            appState.globalTimer = setInterval(() => {
+                appState.elapsedSeconds++;
+                document.getElementById('hud-timer').textContent = formatTime(appState.elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopAllTimers() {
+            if (appState.globalTimer) clearInterval(appState.globalTimer);
+            if (appState.questionTimer) clearInterval(appState.questionTimer);
+            appState.globalTimer = null;
+            appState.questionTimer = null;
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function renderHUD(shake) {
+            const heartsEl = document.getElementById('hud-hearts');
+            if (appState.selectedMode === 'practice') {
+                heartsEl.innerHTML = `<span class="text-xs font-bold text-emerald-300 flex items-center gap-1"><i data-lucide="infinity" class="w-4 h-4"></i> Тренировка</span>`;
+            } else {
+                let html = '';
+                for (let i = 0; i < appState.maxLives; i++) {
+                    html += i < appState.lives ? `<span>❤️</span>` : `<span class="opacity-25 grayscale">🖤</span>`;
+                }
+                heartsEl.innerHTML = html;
+                if (shake) {
+                    heartsEl.classList.remove('animate-shake');
+                    void heartsEl.offsetWidth;
+                    heartsEl.classList.add('animate-shake');
+                }
+            }
+            const total = appState.currentQuest.paragraphs.length;
+            const cur = appState.currentIndex + 1;
+            document.getElementById('hud-progress-label').textContent = `Абзац ${cur} из ${total}`;
+            document.getElementById('hud-progress-bar').style.width = `${(cur / total) * 100}%`;
+            document.getElementById('hud-streak').textContent = appState.streak;
+            lucide.createIcons();
+        }
+
+        function renderCurrentParagraph() {
+            const text = appState.currentQuest.paragraphs[appState.currentIndex];
+            const mode = MODES[appState.selectedMode];
+            document.getElementById('active-paragraph-text').textContent = text;
+            document.getElementById('active-paragraph-words').textContent = `${text.trim().split(/\s+/).length} слов`;
+            document.getElementById('active-paragraph-badge').innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i> Абзац ${appState.currentIndex + 1}`;
+            document.getElementById('open-quiz-btn-text').textContent = mode.timeLimit > 0
+                ? `Открыть дальше — тест (${mode.timeLimit} сек)`
+                : `Открыть дальше — тест (без таймера)`;
+
+            document.getElementById('quiz-trigger-container').classList.remove('hidden');
+            document.getElementById('challenge-card').classList.add('hidden');
+            document.getElementById('challenge-feedback').classList.add('hidden');
+            appState.hasAnsweredCurrent = false;
+            lucide.createIcons();
+        }
+
+        function openChallenge() {
+            const ch = appState.currentQuest.challenges[appState.currentIndex] || appState.currentQuest.challenges[0];
+            const mode = MODES[appState.selectedMode];
+
+            document.getElementById('quiz-trigger-container').classList.add('hidden');
+            const card = document.getElementById('challenge-card');
+            card.classList.remove('hidden', 'border-rose-500', 'border-emerald-400');
+            card.classList.add('border-purple-400/40');
+
+            const badge = document.getElementById('challenge-type-badge');
+            badge.textContent = ch.type === 'vocab' ? 'Слово из контекста' : 'Проверка смысла';
+            badge.className = ch.type === 'vocab'
+                ? 'px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300'
+                : 'px-2.5 py-0.5 rounded-full bg-violet-500/25 text-lavender-200';
+
+            document.getElementById('challenge-question').textContent = ch.question;
+
+            const optsEl = document.getElementById('challenge-options');
+            optsEl.innerHTML = '';
+            ch.options.slice(0, 4).forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl bg-night-950/85 hover:bg-night-700 border border-purple-400/20 hover:border-fuchsia-400/60 text-sm text-lavender-100 font-medium flex items-center gap-3 transition-all';
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-lg bg-night-800 border border-purple-400/25 flex items-center justify-center text-xs font-bold text-lavender-300 shrink-0">${String.fromCharCode(65 + idx)}</span>
+                    <span class="flex-1">${opt}</span>
+                `;
+                btn.onclick = () => submitAnswer(idx);
+                optsEl.appendChild(btn);
+            });
+
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const bar = document.getElementById('countdown-bar');
+            const txt = document.getElementById('countdown-text');
+            if (mode.timeLimit > 0) {
+                appState.questionTimeLeft = mode.timeLimit;
+                txt.textContent = `${appState.questionTimeLeft.toFixed(1)}с`;
+                txt.className = 'font-mono text-emerald-400 text-sm';
+                bar.style.width = '100%';
+                bar.className = 'h-full bg-emerald-400 transition-all duration-100 ease-linear rounded-full';
+
+                if (appState.questionTimer) clearInterval(appState.questionTimer);
+                appState.questionTimer = setInterval(() => {
+                    appState.questionTimeLeft = Math.max(0, appState.questionTimeLeft - 0.1);
+                    const pct = (appState.questionTimeLeft / mode.timeLimit) * 100;
+                    bar.style.width = `${pct}%`;
+                    txt.textContent = `${appState.questionTimeLeft.toFixed(1)}с`;
+
+                    if (pct > 50) {
+                        bar.className = 'h-full bg-emerald-400 transition-all duration-100 ease-linear rounded-full';
+                        txt.className = 'font-mono text-emerald-400 text-sm';
+                    } else if (pct > 25) {
+                        bar.className = 'h-full bg-amber-400 transition-all duration-100 ease-linear rounded-full';
+                        txt.className = 'font-mono text-amber-400 text-sm';
+                    } else {
+                        bar.className = 'h-full bg-rose-400 transition-all duration-100 ease-linear rounded-full';
+                        txt.className = 'font-mono text-rose-400 text-sm';
+                    }
+
+                    if (appState.questionTimeLeft <= 0) {
+                        clearInterval(appState.questionTimer);
+                        submitAnswer(-1);
+                    }
+                }, 100);
+            } else {
+                txt.textContent = 'Без таймера';
+                txt.className = 'font-mono text-emerald-300 text-xs';
+                bar.style.width = '100%';
+                bar.className = 'h-full bg-emerald-400/50 rounded-full';
+            }
+        }
+
+        function submitAnswer(selectedIdx) {
+            if (appState.hasAnsweredCurrent) return;
+            appState.hasAnsweredCurrent = true;
+            if (appState.questionTimer) clearInterval(appState.questionTimer);
+
+            const ch = appState.currentQuest.challenges[appState.currentIndex] || appState.currentQuest.challenges[0];
+            const isCorrect = selectedIdx === ch.correctIndex;
+            const isTimeout = selectedIdx === -1;
+            appState.answeredCount++;
+
+            document.querySelectorAll('#challenge-options .option-btn').forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === ch.correctIndex) {
+                    btn.classList.add('border-emerald-400', 'bg-emerald-400/15', 'text-emerald-200');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.add('border-rose-400', 'bg-rose-400/15', 'text-rose-200');
+                } else {
+                    btn.classList.add('opacity-40');
+                }
+            });
+
+            const card = document.getElementById('challenge-card');
+            const fb = document.getElementById('challenge-feedback');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const exp = document.getElementById('feedback-explanation');
+            fb.classList.remove('hidden');
+
+            if (isCorrect) {
+                appState.correctCount++;
+                appState.streak++;
+                if (appState.streak > appState.bestStreak) appState.bestStreak = appState.streak;
+                card.classList.replace('border-purple-400/40', 'border-emerald-400');
+                fb.className = 'p-4 rounded-2xl border border-emerald-400/35 bg-emerald-400/10 space-y-3 animate-slide-up';
+                icon.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>`;
+                title.textContent = 'Верно! Отличная концентрация.';
+                title.className = 'font-bold text-sm text-emerald-300';
+                exp.textContent = ch.explanation;
+                renderHUD(false);
+            } else {
+                appState.streak = 0;
+                if (appState.selectedMode !== 'practice') appState.lives = Math.max(0, appState.lives - 1);
+                card.classList.replace('border-purple-400/40', 'border-rose-500');
+                card.classList.add('animate-shake');
+                setTimeout(() => card.classList.remove('animate-shake'), 500);
+                fb.className = 'p-4 rounded-2xl border border-rose-400/35 bg-rose-400/10 space-y-3 animate-slide-up';
+                icon.innerHTML = `<i data-lucide="x-circle" class="w-5 h-5 text-rose-400"></i>`;
+                title.textContent = isTimeout ? 'Время вышло! -1 жизнь' : 'Неверно! -1 жизнь';
+                title.className = 'font-bold text-sm text-rose-300';
+                exp.textContent = ch.explanation;
+                renderHUD(true);
+
+                if (appState.selectedMode !== 'practice' && appState.lives <= 0) {
+                    setTimeout(() => {
+                        document.getElementById('modal-gameover').classList.remove('hidden');
+                        lucide.createIcons();
+                    }, 800);
+                }
+            }
+
+            const isLast = appState.currentIndex >= appState.currentQuest.paragraphs.length - 1;
+            document.getElementById('next-paragraph-btn-text').textContent = isLast
+                ? 'Завершить квест и посмотреть итоги'
+                : 'Открыть следующий абзац';
+            lucide.createIcons();
+        }
+
+        function advanceParagraph() {
+            const feed = document.getElementById('unlocked-paragraphs-feed');
+            const pText = appState.currentQuest.paragraphs[appState.currentIndex];
+            const div = document.createElement('div');
+            div.className = 'p-5 rounded-2xl bg-night-800/40 border border-purple-400/15 text-lavender-400 font-serif text-sm sm:text-base leading-relaxed';
+            div.innerHTML = `
+                <div class="flex items-center gap-1.5 text-[11px] font-sans font-bold text-emerald-400/80 mb-1.5">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Абзац ${appState.currentIndex + 1} пройден
+                </div>
+                <p>${pText}</p>
+            `;
+            feed.appendChild(div);
+
+            appState.currentIndex++;
+            if (appState.currentIndex >= appState.currentQuest.paragraphs.length) {
+                finishQuest();
+            } else {
+                renderHUD(false);
+                renderCurrentParagraph();
+                document.getElementById('active-paragraph-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function secondChance() {
+            appState.lives = 1;
+            document.getElementById('modal-gameover').classList.add('hidden');
+            renderHUD(false);
+            showToast('Второй шанс активирован! +1 ❤️', 'emerald');
+        }
+
+        function restartCurrentQuest() {
+            document.getElementById('modal-gameover').classList.add('hidden');
+            launchQuest(appState.currentQuest);
+        }
+
+        function closeGameOverAndExit() {
+            document.getElementById('modal-gameover').classList.add('hidden');
+            switchNavTab('quests');
+        }
+
+        function exitGameToQuests() {
+            switchNavTab('quests');
+        }
+
+        // ==========================================
+        // 8. VICTORY, VOCABULARY & STATS
+        // ==========================================
+        function finishQuest() {
+            stopAllTimers();
+            const mode = MODES[appState.selectedMode];
+            const mins = Math.max(appState.elapsedSeconds / 60, 0.2);
+            const wpm = Math.round(appState.totalWords / mins);
+            const acc = appState.answeredCount > 0 ? Math.round((appState.correctCount / appState.answeredCount) * 100) : 100;
+            const earnedXp = Math.round((appState.correctCount * 30 + appState.bestStreak * 15) * mode.xpMult);
+
+            if (appState.user) appState.user.xp += earnedXp;
+
+            // Save to history
+            appState.history.unshift({
+                title: appState.currentQuest.title,
+                mode: mode.name,
+                wpm,
+                accuracy: acc,
+                streak: appState.bestStreak,
+                xp: earnedXp,
+                date: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            // Save learned words to global vocabulary (deduplicated)
+            const vocabListEl = document.getElementById('victory-vocab-list');
+            vocabListEl.innerHTML = '';
+            appState.currentQuest.challenges.forEach((ch, idx) => {
+                if (!ch.keyWord) return;
+                const exists = appState.vocab.some(v => v.term.toLowerCase() === ch.keyWord.term.toLowerCase());
+                if (!exists) {
+                    appState.vocab.unshift({
+                        term: ch.keyWord.term,
+                        definition: ch.keyWord.definition,
+                        context: ch.keyWord.context || '',
+                        articleTitle: appState.currentQuest.title
+                    });
+                }
+                const item = document.createElement('div');
+                item.className = 'p-4 rounded-2xl bg-night-950/80 border border-purple-400/20 flex flex-col gap-1';
+                item.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-fuchsia-300 text-sm">${ch.keyWord.term}</span>
+                        <span class="text-[10px] font-mono text-lavender-400">Абзац ${idx + 1}</span>
+                    </div>
+                    <span class="text-xs text-lavender-200">${ch.keyWord.definition}</span>
+                `;
+                vocabListEl.appendChild(item);
+            });
+
+            updateUserUI();
+
+            document.getElementById('victory-title').textContent = appState.currentQuest.title;
+            document.getElementById('victory-xp-badge').textContent = `+${earnedXp} XP заработано (${mode.name})`;
+            document.getElementById('stat-wpm').textContent = wpm;
+            document.getElementById('stat-accuracy').textContent = `${acc}%`;
+            document.getElementById('stat-accuracy-sub').textContent = `${appState.correctCount} из ${appState.answeredCount} верно`;
+            document.getElementById('stat-streak').textContent = appState.bestStreak;
+            document.getElementById('stat-time').textContent = formatTime(appState.elapsedSeconds);
+
+            const heartsSum = document.getElementById('victory-hearts-summary');
+            heartsSum.innerHTML = appState.selectedMode === 'practice'
+                ? `<span class="text-emerald-300">🧘 Тренировка</span>`
+                : `<span>Осталось: ${'❤️'.repeat(appState.lives)}${'🖤'.repeat(Math.max(0, appState.maxLives - appState.lives))}</span>`;
+
+            showMainView('view-victory');
+        }
+
+        function renderVocabView() {
+            const empty = document.getElementById('vocab-empty-state');
+            const grid = document.getElementById('vocab-grid');
+            if (appState.vocab.length === 0) {
+                empty.classList.remove('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+            empty.classList.add('hidden');
+            grid.innerHTML = appState.vocab.map(w => `
+                <div class="glass-card rounded-2xl p-4 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-fuchsia-300 text-base">${w.term}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-night-950 text-lavender-400 truncate max-w-[140px]">${w.articleTitle}</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-lavender-100">${w.definition}</p>
+                    ${w.context ? `<p class="text-[11px] italic text-lavender-400">«${w.context}»</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function renderStatsView() {
+            const h = appState.history;
+            const avgWpm = h.length ? Math.round(h.reduce((s, x) => s + x.wpm, 0) / h.length) : 0;
+            const bestStreak = h.length ? Math.max(...h.map(x => x.streak)) : 0;
+            const avgAcc = h.length ? Math.round(h.reduce((s, x) => s + x.accuracy, 0) / h.length) : 0;
+
+            document.getElementById('global-stat-wpm').textContent = avgWpm;
+            document.getElementById('global-stat-streak').textContent = bestStreak;
+            document.getElementById('global-stat-accuracy').textContent = `${avgAcc}%`;
+            document.getElementById('global-stat-articles').textContent = h.length;
+
+            const list = document.getElementById('stats-history-list');
+            if (!h.length) {
+                list.innerHTML = `<p class="text-xs text-lavender-400">Пока нет завершённых статей. Запустите свой первый квест!</p>`;
+                return;
+            }
+            list.innerHTML = h.map(item => `
+                <div class="p-3.5 rounded-2xl bg-night-950/75 border border-purple-400/15 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="font-bold text-sm text-lavender-100">${item.title}</p>
+                        <p class="text-[11px] text-lavender-400">${item.mode} • ${item.date}</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-bold">
+                        <span class="text-emerald-400">${item.accuracy}%</span>
+                        <span class="text-lavender-200">${item.wpm} сл/м</span>
+                        <span class="text-amber-400">+${item.xp} XP</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 9. EXPORT (ANKI / QUIZLET) & MODALS
+        // ==========================================
+        function downloadAnkiTsv(wordsArr) {
+            if (!wordsArr.length) return showToast('Нет слов для экспорта.', 'amber');
+            const tsv = wordsArr.map(w => `${w.term}\t${w.definition}`).join('\n');
+            const blob = new Blob([tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ReadSurvive_Anki_${Date.now()}.tsv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Файл .tsv для Anki скачан!', 'emerald');
+        }
+
+        function exportCurrentQuestAnki() {
+            const words = appState.currentQuest.challenges.filter(c => c.keyWord).map(c => c.keyWord);
+            downloadAnkiTsv(words);
+        }
+
+        function exportAllVocabAnki() {
+            downloadAnkiTsv(appState.vocab);
+        }
+
+        function copyCurrentQuestQuizlet() {
+            const words = appState.currentQuest.challenges.filter(c => c.keyWord).map(c => c.keyWord);
+            copyToClipboard(words.map(w => `${w.term}\t${w.definition}`).join('\n'), 'Слова скопированы для Quizlet!');
+        }
+
+        function copyAllVocabQuizlet() {
+            if (!appState.vocab.length) return showToast('Словарь пуст.', 'amber');
+            copyToClipboard(appState.vocab.map(w => `${w.term}\t${w.definition}`).join('\n'), 'Весь словарь скопирован для Quizlet!');
+        }
+
+        function copyShareStats() {
+            const wpm = document.getElementById('stat-wpm').textContent;
+            const acc = document.getElementById('stat-accuracy').textContent;
+            const streak = document.getElementById('stat-streak').textContent;
+            const msg = `🛡️ ReadSurvive: прошёл «${appState.currentQuest.title}»!\n⚡ Скорость: ${wpm} сл/мин\n🎯 Точность: ${acc}\n🔥 Серия: ${streak}`;
+            copyToClipboard(msg, 'Карточка результатов скопирована!');
+        }
+
+        function copyToClipboard(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'emerald');
+            } catch {
+                showToast('Не удалось скопировать.', 'rose');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function openPricingModal() {
+            document.getElementById('modal-pricing').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePricingModal() {
+            document.getElementById('modal-pricing').classList.add('hidden');
+        }
+
+        function activateProTrialFromModal() {
+            if (appState.user) {
+                appState.user.plan = 'trial';
+                appState.user.trialDaysLeft = 7;
+                updateUserUI();
+            }
+            closePricingModal();
+            showToast('7 дней ReadSurvive Pro активированы!', 'emerald');
+        }
+
+        function showToast(message, type = 'emerald') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                emerald: 'bg-night-800 border-emerald-400/50 text-emerald-300',
+                amber: 'bg-night-800 border-amber-400/50 text-amber-300',
+                rose: 'bg-night-800 border-rose-400/50 text-rose-300',
+                purple: 'bg-night-800 border-fuchsia-400/50 text-lavender-100'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-semibold animate-slide-up ${styles[type] || styles.purple}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
